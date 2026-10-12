@@ -1,0 +1,115 @@
+/* پنل کارمندان — ساده و درشت، مناسب تبلت و موبایل */
+.st-app {
+  --st-new: #b3122b;
+  --st-prep: #b7791f;
+  --st-ready: #2f6b3c;
+  min-height: 100svh;
+  padding: 16px clamp(12px, 3vw, 32px) 96px;
+  background: var(--cream);
+  line-height: 1.6;
+}
+.st-app button, .st-app input, .st-app select { font: inherit; color: inherit; }
+.st-loading, .st-idle { text-align: center; color: var(--muted); padding: 48px 12px; }
+
+/* بالای صفحه */
+.st-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding-bottom: 14px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
+.st-top h1 { font-size: 22px; margin-inline-end: auto; }
+.st-top h1 small { font-size: 13px; font-weight: 500; color: var(--muted); margin-inline-start: 8px; }
+.st-tabs { display: inline-flex; border: 1.5px solid var(--line); border-radius: 999px; padding: 3px; gap: 2px; }
+.st-tabs button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: transparent; font-weight: 700; color: var(--muted); }
+.st-tabs button[aria-pressed="true"] { background: var(--burgundy); color: var(--ivory); }
+.st-tools { display: flex; gap: 8px; }
+
+.st-btn { min-height: 44px; padding: 0 18px; border-radius: 12px; border: 1.5px solid var(--burgundy); background: transparent; color: var(--burgundy); font-weight: 700; cursor: pointer; }
+.st-btn:hover:not(:disabled) { background: rgba(122, 29, 46, 0.08); }
+.st-btn:disabled { opacity: 0.5; cursor: default; }
+.st-btn.primary { background: var(--burgundy); color: var(--ivory); }
+.st-btn.primary:hover:not(:disabled) { background: var(--burgundy-deep); }
+.st-btn.ghost { border-color: var(--line); color: var(--muted); font-weight: 500; }
+.st-btn.danger:hover:not(:disabled) { border-color: var(--st-new); color: var(--st-new); background: transparent; }
+.st-btn.on { background: #e5f2e8; border-color: var(--st-ready); color: var(--st-ready); }
+.st-btn.big { min-height: 52px; }
+
+.st-banner { padding: 10px 14px; margin-bottom: 14px; border-radius: 12px; background: #fff7e0; border: 1px solid #e8d48a; font-size: 15px; }
+.st-banner.err, .st-error { background: #fdecee; border: 1px solid #f0b3bb; color: #8a1424; }
+.st-error { padding: 10px 14px; border-radius: 12px; font-size: 15px; }
+
+/* ورود */
+.st-login { max-width: 380px; margin: 14vh auto 0; display: grid; gap: 16px; padding: 28px; background: var(--ivory); border-radius: 20px; box-shadow: 0 24px 48px -28px rgba(38, 10, 16, 0.5); }
+.st-login h1 { font-size: 26px; }
+.st-login p { color: var(--muted); }
+.st-login label { display: grid; gap: 6px; font-weight: 700; font-size: 14px; }
+.st-login input { min-height: 52px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; font-size: 18px; }
+.st-login input:focus { outline: none; border-color: var(--burgundy); }
+
+/* تخته‌ی سفارش‌های فعال */
+.st-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; align-items: start; }
+.st-col { display: grid; gap: 12px; align-content: start; padding: 12px; border-radius: 18px; background: rgba(255, 255, 255, 0.5); border-top: 5px solid var(--line); min-height: 120px; }
+.st-col-new { border-top-color: var(--st-new); }
+.st-col-preparing { border-top-color: var(--st-prep); }
+.st-col-ready { border-top-color: var(--st-ready); }
+.st-col h2 { display: flex; justify-content: space-between; align-items: center; font-size: 18px; }
+.st-col h2 span { min-width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--ivory); font-size: 14px; }
+
+.st-card { display: grid; gap: 10px; padding: 14px; border-radius: 16px; background: #fff; border: 1.5px solid var(--line); }
+.st-card.is-fresh { border-color: var(--st-new); box-shadow: 0 0 0 4px rgba(179, 18, 43, 0.14); animation: st-pulse 1.4s ease-in-out 3; }
+@keyframes st-pulse { 50% { box-shadow: 0 0 0 9px rgba(179, 18, 43, 0.05); } }
+.st-card > header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.st-card time { margin-inline-start: auto; font-size: 13px; color: var(--muted); }
+.st-num { min-width: 46px; height: 46px; padding: 0 8px; display: grid; place-items: center; border-radius: 12px; background: var(--burgundy); color: var(--ivory); font-size: 22px; font-weight: 900; line-height: 1; }
+.st-tag { padding: 2px 12px; border-radius: 999px; background: var(--cream); font-weight: 700; font-size: 15px; }
+.st-tag.take { background: #e9e1f5; }
+.st-name { font-weight: 700; }
+.st-items { display: grid; gap: 2px; font-size: 17px; }
+.st-items b { color: var(--burgundy); }
+.st-items .muted { color: var(--muted); font-size: 14px; margin-inline-start: 8px; }
+.st-note { padding: 8px 12px; border-radius: 10px; background: #fff7e0; border: 1px dashed #d9b34a; font-size: 15px; }
+.st-card > footer { display: grid; gap: 10px; }
+.st-total { color: var(--muted); font-size: 14px; }
+.st-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.st-actions .primary { flex: 1 1 140px; min-height: 52px; font-size: 17px; }
+
+.st-toast { position: fixed; z-index: 30; inset-inline: 12px; margin-inline: auto; bottom: max(14px, env(safe-area-inset-bottom)); max-width: 420px; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 8px 8px 8px 18px; border-radius: 999px; background: var(--ink); color: var(--ivory); box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.5); }
+.st-toast button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--ivory); color: var(--ink); font-weight: 800; cursor: pointer; }
+
+/* همه‌ی سفارش‌ها */
+.st-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 12px; margin-bottom: 16px; }
+.st-filters label { display: grid; gap: 4px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.st-filters label.grow { flex: 1 1 220px; }
+.st-filters select, .st-filters input { min-height: 44px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; font-size: 16px; font-weight: 400; color: var(--ink); }
+.st-filters input[type="date"] { direction: ltr; }
+
+.st-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.st-summary > div { padding: 12px 14px; border-radius: 14px; background: #fff; border: 1px solid var(--line); }
+.st-summary dt { font-size: 13px; color: var(--muted); }
+.st-summary dd { font-size: 20px; font-weight: 800; color: var(--burgundy); }
+
+.st-rows.is-loading { opacity: 0.55; transition: opacity 0.2s; }
+.st-rows > ul { display: grid; gap: 8px; }
+.st-rows > ul > li { border-radius: 14px; background: #fff; border: 1px solid var(--line); overflow: hidden; }
+.st-row { width: 100%; display: grid; grid-template-columns: 52px minmax(0, 1.2fr) minmax(0, 1.4fr) auto auto; align-items: center; gap: 12px; padding: 10px 12px; border: 0; background: transparent; text-align: start; cursor: pointer; min-height: 60px; }
+.st-row:hover { background: rgba(122, 29, 46, 0.04); }
+.st-row .st-num { min-width: 40px; height: 40px; font-size: 18px; }
+.st-when { font-size: 14px; color: var(--muted); }
+.st-who { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-sum { font-weight: 700; font-size: 15px; white-space: nowrap; }
+.st-badge { padding: 2px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; background: var(--cream); }
+.st-badge.s-new { background: #fdecee; color: var(--st-new); }
+.st-badge.s-preparing { background: #fff2d6; color: #8a5a10; }
+.st-badge.s-ready { background: #e5f2e8; color: var(--st-ready); }
+.st-badge.s-done { background: #e8e8e6; color: #444; }
+.st-badge.s-cancelled { background: #eee; color: #888; text-decoration: line-through; }
+.st-detail { display: grid; gap: 12px; padding: 4px 16px 16px; border-top: 1px dashed var(--line); padding-top: 14px; }
+.st-status-set { display: flex; flex-wrap: wrap; gap: 8px; }
+.st-status-set button { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--line); background: transparent; cursor: pointer; }
+.st-status-set button[aria-pressed="true"] { background: var(--burgundy); color: var(--ivory); border-color: var(--burgundy); }
+
+@media (max-width: 720px) {
+  .st-row { grid-template-columns: 48px minmax(0, 1fr) auto; grid-template-areas: "n who sum" "n when badge"; row-gap: 2px; }
+  .st-row .st-num { grid-area: n; }
+  .st-who { grid-area: who; }
+  .st-sum { grid-area: sum; }
+  .st-when { grid-area: when; }
+  .st-badge { grid-area: badge; justify-self: end; }
+  .st-top h1 { width: 100%; }
+}

@@ -1,6 +1,11 @@
-node_modules
-.next
-out
+```gitignore
+node_modules/
+.next/
+out/
 *.log
+
 data/
-.env*.local
+
+.env*
+!.env.example
+```

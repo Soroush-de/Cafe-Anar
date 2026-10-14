@@ -22,6 +22,14 @@ export default function Header() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // اگر منوی موبایل باز مانده و صفحه به اندازه‌ی دسکتاپ شد، قفل اسکرول نماند.
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 900px)");
+    const onChange = (e) => e.matches && setOpen(false);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e) => e.key === "Escape" && setOpen(false);
@@ -52,9 +60,9 @@ export default function Header() {
           </svg>
           {count > 0 && <span className="cart-badge">{fa(count)}</span>}
         </button>
-        {/* <button type="button" className="menu-toggle" aria-expanded={open} aria-controls="main-nav" onClick={() => setOpen((v) => !v)}>
+        <button type="button" className="menu-toggle" aria-expanded={open} aria-controls="main-nav" onClick={() => setOpen((v) => !v)}>
           {open ? "بستن" : "منو"}
-        </button> */}
+        </button>
       </div>
     </header>
   );

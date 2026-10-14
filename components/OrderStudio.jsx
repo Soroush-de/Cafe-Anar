@@ -1,14 +1,31 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { categories, items, slots, byId } from "@/lib/menu";
-import { toman } from "@/lib/format";
+import { categories, items, tableLayouts, ITEMS_PER_TABLE_PAGE, byId } from "@/lib/menu/index";
+import { fa, toman } from "@/lib/format";
 import Glyph, { MiniGlyph } from "./Glyph";
 import { Stepper } from "./CartDrawer";
+import { useAvailability } from "./AvailabilityProvider";
 import { useCart } from "./CartProvider";
 
-function TableScene({ list, catIndex, selectedId, onSelect }) {
-  const pos = slots[catIndex % slots.length];
+const LONG_LABEL_LENGTH = 15;
+
+// اسم‌های بلند زیر شکل در دو خط می‌آیند تا به آیتم کناری نخورند.
+function splitLabel(name) {
+  if (name.length <= LONG_LABEL_LENGTH) return [name];
+  const words = name.split(" ");
+  let bestSplit = 1;
+  let bestGap = Infinity;
+  for (let i = 1; i < words.length; i += 1) {
+    const gap = Math.abs(words.slice(0, i).join(" ").length - words.slice(i).join(" ").length);
+    if (gap < bestGap) [bestSplit, bestGap] = [i, gap];
+  }
+  return [words.slice(0, bestSplit).join(" "), words.slice(bestSplit).join(" ")];
+}
+
+function TableScene({ pageItems, layout, selectedId, onSelect }) {
+  const { isSoldOut } = useAvailability();
+
   return (
     <svg className="table-svg" viewBox="0 0 640 520" role="group" aria-label="میز انار؛ روی هر چیز بزن تا ببینی">
       <defs>
@@ -18,6 +35,7 @@ function TableScene({ list, catIndex, selectedId, onSelect }) {
           <stop offset="1" stopColor="#260a10" />
         </radialGradient>
         <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7" /></filter>
+        <filter id="soldOutTone"><feColorMatrix type="saturate" values="0.05" /></filter>
       </defs>
       <rect width="640" height="520" fill="url(#tableLight)" />
       <g stroke="#fff" strokeWidth="1" opacity="0.05" fill="none">
@@ -31,68 +49,115 @@ function TableScene({ list, catIndex, selectedId, onSelect }) {
         <path d="M-6 -28L-10 -40 0 -32 10 -40 6 -28Z" fill="#6b1222" />
       </g>
 
-      {list.map((it, i) => {
-        const p = pos[i];
-        if (!p) return null;
-        const on = it.id === selectedId;
-        const act = () => onSelect(it.id);
+      {pageItems.map((item, index) => {
+        const slot = layout[index];
+        const isSelected = item.id === selectedId;
+        const soldOut = isSoldOut(item);
+        const select = () => onSelect(item.id);
+
         return (
-          <g key={it.id} transform={`translate(${p.x} ${p.y})`}>
+          <g key={item.id} transform={`translate(${slot.x} ${slot.y})`}>
             <g
-              className={`table-item${on ? " is-on" : ""}`}
-              style={{ "--d": `${i * 70}ms` }}
+              className={`table-item${isSelected ? " is-on" : ""}${soldOut ? " is-soldout" : ""}`}
+              style={{ "--d": `${index * 70}ms` }}
               role="button"
               tabIndex={0}
-              aria-pressed={on}
-              aria-label={`${it.name}، ${toman(it.price)}`}
-              onClick={act}
-              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(); } }}
+              aria-pressed={isSelected}
+              aria-label={`${item.name}، ${toman(item.price)}${soldOut ? "، تمام شده" : ""}`}
+              onClick={select}
+              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(); } }}
             >
-              <circle r="92" fill="transparent" />
+              <circle r="76" fill="transparent" />
               <circle className="ring" r="88" fill="none" stroke="#f7efe2" strokeWidth="2.5" strokeDasharray="2 9" strokeLinecap="round" />
-              <g className="glyph" transform={`rotate(${p.r}) scale(${(it.s || 1) * 1.22})`}><Glyph g={it.g} shadow /></g>
-              <text className="tlabel" y="108" textAnchor="middle">{it.name}</text>
+              <g
+                className="glyph"
+                transform={`rotate(${slot.r}) scale(${(item.scale || 1) * 1.22})`}
+                filter={soldOut ? "url(#soldOutTone)" : undefined}
+              >
+                <Glyph glyph={item.glyph} shadow />
+              </g>
+              {soldOut && (
+                <g className="sold-badge" aria-hidden="true">
+                  <rect x="-38" y="-14" width="76" height="28" rx="14" />
+                  <text textAnchor="middle" y="6">تمام شد</text>
+                </g>
+              )}
             </g>
           </g>
+        );
+      })}
+
+      {/* اسم‌ها آخر کشیده می‌شوند تا هیچ شکلی رویشان را نپوشاند */}
+      {pageItems.map((item, index) => {
+        const slot = layout[index];
+        const [firstLine, secondLine] = splitLabel(item.name);
+
+        return (
+          <text
+            key={item.id}
+            className={`tlabel${item.id === selectedId ? " is-on" : ""}${isSoldOut(item) ? " is-soldout" : ""}`}
+            transform={`translate(${slot.x} ${slot.y + 108})`}
+            textAnchor="middle"
+            pointerEvents="none"
+            aria-hidden="true"
+          >
+            <tspan x="0">{firstLine}</tspan>
+            {secondLine && <tspan x="0" dy="21">{secondLine}</tspan>}
+          </text>
         );
       })}
     </svg>
   );
 }
 
+function TablePager({ page, pageCount, onChange }) {
+  return (
+    <nav className="table-pager" aria-label="صفحه‌های میز">
+      <button type="button" className="btn btn-outline" disabled={page === 0} onClick={() => onChange(page - 1)}>قبلی</button>
+      <span aria-live="polite">{fa(page + 1)} از {fa(pageCount)}</span>
+      <button type="button" className="btn btn-outline" disabled={page === pageCount - 1} onClick={() => onChange(page + 1)}>بعدی</button>
+    </nav>
+  );
+}
+
 function Detail({ item }) {
   const { qty, add, setQty, setOpen } = useCart();
-  const q = qty(item.id);
-  const pair = item.pair ? byId[item.pair] : null;
-  const [flash, setFlash] = useState(false);
+  const { isSoldOut } = useAvailability();
+  const soldOut = isSoldOut(item);
+  const quantity = qty(item.id);
+  const pairItem = item.pairWith ? byId[item.pairWith] : null;
+  const showPair = pairItem && !isSoldOut(pairItem) && qty(pairItem.id) === 0;
+  const [justAdded, setJustAdded] = useState(false);
   const timer = useRef();
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const onAdd = () => {
     add(item.id);
-    setFlash(true);
+    setJustAdded(true);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setFlash(false), 1400);
+    timer.current = setTimeout(() => setJustAdded(false), 1400);
   };
 
   return (
     <div className="panel" aria-live="polite">
-      {item.sig && <p className="sig"><span className="sig-dot" aria-hidden="true" />امضای انار</p>}
+      {item.signature && <p className="sig"><span className="sig-dot" aria-hidden="true" />امضای انار</p>}
       <h3>{item.name}</h3>
-      <p className="desc">{item.desc}</p>
-      <p className="price">{toman(item.price)}</p>
-      {q === 0 ? (
-        <button type="button" className="btn btn-red btn-block" onClick={onAdd}>{flash ? "اضافه شد ✓" : "اضافه به سفارش"}</button>
+      {item.description && <p className="desc">{item.description}</p>}
+      <p className={`price${soldOut ? " is-struck" : ""}`}>{toman(item.price)}</p>
+      {soldOut ? (
+        <button type="button" className="btn btn-outline btn-block" disabled>فعلاً تمام شده</button>
+      ) : quantity === 0 ? (
+        <button type="button" className="btn btn-red btn-block" onClick={onAdd}>{justAdded ? "اضافه شد ✓" : "اضافه به سفارش"}</button>
       ) : (
         <div className="panel-q">
-          <Stepper value={q} onChange={(n) => setQty(item.id, n)} label={item.name} />
+          <Stepper value={quantity} onChange={(n) => setQty(item.id, n)} label={item.name} />
           <button type="button" className="btn btn-outline" onClick={() => setOpen(true)}>مشاهده‌ی سفارش</button>
         </div>
       )}
-      {pair && qty(pair.id) === 0 && (
-        <button type="button" className="pair" onClick={() => add(pair.id)}>
-          <MiniGlyph g={pair.g} size={44} />
-          <span>کنارش بد نیست: <strong>{pair.name}</strong><small>{toman(pair.price)} · اضافه کن</small></span>
+      {showPair && (
+        <button type="button" className="pair" onClick={() => add(pairItem.id)}>
+          <MiniGlyph glyph={pairItem.glyph} size={44} />
+          <span>کنارش بد نیست: <strong>{pairItem.name}</strong><small>{toman(pairItem.price)} · اضافه کن</small></span>
         </button>
       )}
     </div>
@@ -100,17 +165,29 @@ function Detail({ item }) {
 }
 
 export default function OrderStudio() {
-  const [cat, setCat] = useState(categories[0].id);
+  const [categoryId, setCategoryId] = useState(categories[0].id);
   const [view, setView] = useState("table");
-  const catIndex = categories.findIndex((c) => c.id === cat);
-  const list = items.filter((i) => i.cat === cat);
-  const [selectedId, setSelectedId] = useState(list[0].id);
-  const selected = byId[selectedId]?.cat === cat ? byId[selectedId] : list[0];
+  const [page, setPage] = useState(0);
+  const category = categories.find((c) => c.id === categoryId);
+  const categoryItems = items.filter((item) => item.category === categoryId);
+  const [selectedId, setSelectedId] = useState(categoryItems[0].id);
+  const selected = categoryItems.find((item) => item.id === selectedId) ?? categoryItems[0];
   const { qty, add, setQty } = useCart();
+  const { isSoldOut } = useAvailability();
 
-  const pickCat = (id) => {
-    setCat(id);
-    setSelectedId(items.find((i) => i.cat === id).id);
+  const pageCount = Math.ceil(categoryItems.length / ITEMS_PER_TABLE_PAGE);
+  const pageStart = page * ITEMS_PER_TABLE_PAGE;
+  const pageItems = categoryItems.slice(pageStart, pageStart + ITEMS_PER_TABLE_PAGE);
+
+  const pickCategory = (id) => {
+    setCategoryId(id);
+    setPage(0);
+    setSelectedId(items.find((item) => item.category === id).id);
+  };
+
+  const goToPage = (nextPage) => {
+    setPage(nextPage);
+    setSelectedId(categoryItems[nextPage * ITEMS_PER_TABLE_PAGE].id);
   };
 
   return (
@@ -123,7 +200,7 @@ export default function OrderStudio() {
       <div className="studio-bar">
         <div className="cats" role="group" aria-label="دسته‌بندی منو">
           {categories.map((c) => (
-            <button key={c.id} type="button" className="cat" aria-pressed={c.id === cat} onClick={() => pickCat(c.id)}>
+            <button key={c.id} type="button" className="cat" aria-pressed={c.id === categoryId} onClick={() => pickCategory(c.id)}>
               {c.label}
             </button>
           ))}
@@ -133,34 +210,45 @@ export default function OrderStudio() {
           <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")}>فهرست</button>
         </div>
       </div>
-      <p className="cat-note">{categories[catIndex].note}</p>
+      <p className="cat-note">{category.note}</p>
 
       {view === "table" ? (
         <div className="stage">
-          <div className="table-wrap" key={cat}>
-            <TableScene list={list} catIndex={catIndex} selectedId={selected.id} onSelect={setSelectedId} />
+          <div className="table-column">
+            <div className="table-wrap" key={`${categoryId}-${page}`}>
+              <TableScene
+                pageItems={pageItems}
+                layout={tableLayouts[page % tableLayouts.length]}
+                selectedId={selected.id}
+                onSelect={setSelectedId}
+              />
+            </div>
+            {pageCount > 1 && <TablePager page={page} pageCount={pageCount} onChange={goToPage} />}
           </div>
           <Detail key={selected.id} item={selected} />
         </div>
       ) : (
-        <ul className="menu-list" key={cat}>
-          {list.map((it, i) => {
-            const q = qty(it.id);
+        <ul className="menu-list" key={categoryId}>
+          {categoryItems.map((item, index) => {
+            const quantity = qty(item.id);
+            const soldOut = isSoldOut(item);
             return (
-              <li key={it.id} style={{ "--d": `${i * 50}ms` }}>
-                <MiniGlyph g={it.g} />
+              <li key={item.id} className={soldOut ? "is-soldout" : undefined} style={{ "--d": `${index * 50}ms` }}>
+                <MiniGlyph glyph={item.glyph} />
                 <div className="ml-main">
                   <div className="ml-head">
-                    <h3>{it.name}</h3>
+                    <h3>{item.name}</h3>
                     <span className="leader" aria-hidden="true" />
-                    <span className="ml-price">{toman(it.price)}</span>
+                    <span className={`ml-price${soldOut ? " is-struck" : ""}`}>{toman(item.price)}</span>
                   </div>
-                  <p>{it.desc}{it.sig && <span className="sig-inline"> · امضای انار</span>}</p>
+                  <p>{item.description}{item.signature && <span className="sig-inline"> · امضای انار</span>}</p>
                 </div>
-                {q === 0 ? (
-                  <button type="button" className="add-btn" onClick={() => add(it.id)} aria-label={`اضافه کردن ${it.name}`}>+</button>
+                {soldOut ? (
+                  <span className="soldout-tag">تمام شد</span>
+                ) : quantity === 0 ? (
+                  <button type="button" className="add-btn" onClick={() => add(item.id)} aria-label={`اضافه کردن ${item.name}`}>+</button>
                 ) : (
-                  <Stepper value={q} onChange={(n) => setQty(it.id, n)} label={it.name} />
+                  <Stepper value={quantity} onChange={(n) => setQty(item.id, n)} label={item.name} />
                 )}
               </li>
             );

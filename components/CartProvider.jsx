@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { items as allItems } from "@/lib/menu";
+import { items as allItems } from "@/lib/menu/index";
 
 const Ctx = createContext(null);
 const KEY = "anar-cart-v1";

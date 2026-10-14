@@ -9,6 +9,7 @@
   line-height: 1.6;
 }
 .st-app button, .st-app input, .st-app select { font: inherit; color: inherit; }
+.st-app button { -webkit-user-select: none; user-select: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .st-loading, .st-idle { text-align: center; color: var(--muted); padding: 48px 12px; }
 
 /* بالای صفحه */
@@ -112,4 +113,36 @@
   .st-when { grid-area: when; }
   .st-badge { grid-area: badge; justify-self: end; }
   .st-top h1 { width: 100%; }
+}
+
+/* محصولات: موجود / تمام‌شده */
+.st-products-group { margin-bottom: 22px; }
+.st-products-group > h2 { display: flex; align-items: center; gap: 10px; font-size: 18px; margin-bottom: 8px; }
+.st-products-group > h2 small { font-size: 13px; font-weight: 500; color: var(--muted); }
+.st-products-group > ul { display: grid; gap: 8px; }
+
+.st-product { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 8px 12px; min-height: 68px; border-radius: 14px; background: #fff; border: 1.5px solid var(--line); }
+.st-product .mini-glyph { width: 48px; height: 48px; }
+.st-product-name { display: grid; line-height: 1.5; min-width: 0; }
+.st-product-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-product-name small { color: var(--muted); font-size: 13px; }
+.st-product-price { font-weight: 700; font-size: 15px; white-space: nowrap; }
+
+.st-stock { min-width: 124px; min-height: 48px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; border-radius: 999px; border: 1.5px solid var(--st-ready); background: #e5f2e8; color: var(--st-ready); font-weight: 800; cursor: pointer; }
+.st-stock::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+.st-stock[aria-checked="false"] { border-color: var(--st-new); background: #fdecee; color: var(--st-new); }
+.st-stock:disabled { opacity: 0.55; cursor: progress; }
+
+/* آیتم تمام‌شده: راه‌راه، کم‌رنگ، شکل خاکستری */
+.st-product.is-soldout { border-style: dashed; border-color: #d9b3b9; background: repeating-linear-gradient(135deg, #fbf6f6 0 10px, #f6eced 10px 20px); }
+.st-product.is-soldout .st-product-name strong { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.st-product.is-soldout .st-product-price { color: var(--muted); }
+.st-product.is-soldout .mini-glyph { filter: grayscale(1); opacity: 0.5; }
+
+@media (max-width: 720px) {
+  .st-product { grid-template-columns: 52px minmax(0, 1fr) auto; grid-template-areas: "g name stock" "g price stock"; row-gap: 0; }
+  .st-product .mini-glyph { grid-area: g; }
+  .st-product-name { grid-area: name; }
+  .st-product-price { grid-area: price; }
+  .st-stock { grid-area: stock; min-width: 104px; }
 }

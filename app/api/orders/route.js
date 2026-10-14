@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getSoldOutIds } from "@/lib/availability";
 import { authConfigured, clientIp, isStaff, limited } from "@/lib/auth";
 import { validateOrderInput } from "@/lib/orders";
 import { store } from "@/lib/store";
@@ -18,11 +19,12 @@ const fail = (error, status) => NextResponse.json({ error }, { status });
 
 function storeError(e) {
   console.error("[orders]", e);
-  return fail("خطای سرور. دوباره امتحان کن.", 500);
+  return fail("ثبت آنلاین فعلاً کار نمی‌کند. از «ارسال دستی» استفاده کن یا دوباره امتحان کن.", 503);
 }
 
 export async function POST(request) {
-  if (limited(`order:${clientIp(request)}`, 6, 60 * 1000)) {
+  // همه‌ی مشتری‌های کافه روی یک وای‌فای‌اند و IP مشترک دارند؛ سقف را بالا نگه می‌داریم.
+  if (limited(`order:${clientIp(request)}`, 30, 60 * 1000)) {
     return fail("درخواست زیاد است. یک دقیقه صبر کن.", 429);
   }
 
@@ -34,6 +36,13 @@ export async function POST(request) {
   if (!parsed.ok) return fail(parsed.error, 400);
 
   try {
+    const soldOutIds = new Set(await getSoldOutIds());
+    const soldOutNames = parsed.value.items.filter((item) => soldOutIds.has(item.id)).map((item) => item.name);
+
+    if (soldOutNames.length > 0) {
+      return fail(`این آیتم‌ها فعلاً تمام شده‌اند: ${soldOutNames.join("، ")}`, 409);
+    }
+
     const now = Date.now();
     const day = dayKey(now);
     const number = await store.nextNumber(day);

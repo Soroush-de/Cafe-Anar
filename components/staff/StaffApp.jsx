@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { MiniGlyph } from "@/components/Glyph";
 import { fa, toman } from "@/lib/format";
+import { categories, items } from "@/lib/menu/index";
 import {
-  ACTIVE_STATUSES, NEXT_STEP, PREV_STEP, STATUSES, STATUS_LABEL, TYPE_LABEL, TZ, addDays, dayKey,
+  ACTIVE_STATUSES, NEXT_STEP, PREV_STEP, STATUSES, STATUS_LABEL, TYPE_LABEL, TZ, addDays, dayKey, normDigits,
 } from "@/lib/order-meta";
 
 /* ---------- ابزارها ---------- */
@@ -113,6 +115,7 @@ export default function StaffApp() {
         <nav className="st-tabs" aria-label="بخش‌ها">
           <button type="button" aria-pressed={view === "board"} onClick={() => setView("board")}>سفارش‌های فعال</button>
           <button type="button" aria-pressed={view === "history"} onClick={() => setView("history")}>همه‌ی سفارش‌ها</button>
+          <button type="button" aria-pressed={view === "products"} onClick={() => setView("products")}>محصولات</button>
         </nav>
         <div className="st-tools">
           <button type="button" className={`st-btn${sound ? " on" : ""}`} aria-pressed={sound} onClick={toggleSound}>
@@ -124,6 +127,7 @@ export default function StaffApp() {
       {/* بخش فعال همیشه سر پا می‌ماند تا سفارش جدید حتی هنگام دیدن تاریخچه صدا بدهد */}
       <div hidden={view !== "board"}><Board onUnauth={onUnauth} beep={beep} /></div>
       {view === "history" && <History onUnauth={onUnauth} />}
+      {view === "products" && <Products onUnauth={onUnauth} />}
     </>
   );
 }
@@ -482,6 +486,160 @@ function History({ onUnauth }) {
           ))}
         </ul>
       </div>
+    </section>
+  );
+}
+
+/* ---------- محصولات: موجود / تمام‌شده ---------- */
+
+const STOCK_FILTERS = [
+  ["", "همه"],
+  ["available", "موجود"],
+  ["soldOut", "تمام‌شده"],
+];
+const PRODUCTS_REFRESH_MS = 15_000;
+
+// جستجو بدون حساسیت به نیم‌فاصله، فاصله، ی/ي، ک/ك و نوع رقم
+const searchKey = (text) =>
+  normDigits(text).replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/[\u200c\s]/g, "").toLowerCase();
+
+function Products({ onUnauth }) {
+  const [soldOutIds, setSoldOutIds] = useState(null);
+  const [pendingIds, setPendingIds] = useState(() => new Set());
+  const [categoryId, setCategoryId] = useState("");
+  const [stock, setStock] = useState("");
+  const [query, setQuery] = useState("");
+  const [error, setError] = useState("");
+  const togglesInFlight = useRef(0);
+
+  const load = useCallback(async () => {
+    if (togglesInFlight.current > 0) return;
+    try {
+      const data = await api("/api/menu");
+      setSoldOutIds(new Set(data.soldOutIds));
+      setError("");
+    } catch (e) {
+      setError(e.message);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+    const timer = setInterval(load, PRODUCTS_REFRESH_MS);
+    const loadWhenVisible = () => document.visibilityState === "visible" && load();
+    document.addEventListener("visibilitychange", loadWhenVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", loadWhenVisible);
+    };
+  }, [load]);
+
+  const markSoldOut = (itemId, soldOut) =>
+    setSoldOutIds((current) => {
+      const next = new Set(current);
+      if (soldOut) next.add(itemId); else next.delete(itemId);
+      return next;
+    });
+
+  const markPending = (itemId, pending) =>
+    setPendingIds((current) => {
+      const next = new Set(current);
+      if (pending) next.add(itemId); else next.delete(itemId);
+      return next;
+    });
+
+  const toggle = async (item) => {
+    const soldOut = !soldOutIds.has(item.id);
+    togglesInFlight.current += 1;
+    markPending(item.id, true);
+    markSoldOut(item.id, soldOut);
+    setError("");
+    try {
+      await api(`/api/menu/${item.id}`, { method: "PATCH", body: JSON.stringify({ soldOut }) });
+    } catch (e) {
+      markSoldOut(item.id, !soldOut);
+      if (e.status === 401) onUnauth();
+      else setError(e.message);
+    } finally {
+      togglesInFlight.current -= 1;
+      markPending(item.id, false);
+    }
+  };
+
+  if (!soldOutIds) return <p className="st-loading">{error || "در حال بارگذاری…"}</p>;
+
+  const wantedKey = searchKey(query);
+  const visibleItems = items.filter((item) => {
+    if (categoryId && item.category !== categoryId) return false;
+    if (stock && soldOutIds.has(item.id) !== (stock === "soldOut")) return false;
+    return !wantedKey || searchKey(item.name).includes(wantedKey);
+  });
+  const soldOutCount = items.filter((item) => soldOutIds.has(item.id)).length;
+
+  return (
+    <section aria-label="محصولات">
+      <div className="st-filters">
+        <label>دسته
+          <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+            <option value="">همه</option>
+            {categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+          </select>
+        </label>
+        <label>موجودی
+          <select value={stock} onChange={(e) => setStock(e.target.value)}>
+            {STOCK_FILTERS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
+        <label className="grow">جستجو
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="نام محصول" />
+        </label>
+      </div>
+
+      {error && <p className="st-banner err" role="alert">{error}</p>}
+
+      <dl className="st-summary">
+        <div><dt>همه‌ی محصولات</dt><dd>{fa(items.length)}</dd></div>
+        <div><dt>موجود</dt><dd>{fa(items.length - soldOutCount)}</dd></div>
+        <div><dt>تمام‌شده</dt><dd>{fa(soldOutCount)}</dd></div>
+      </dl>
+
+      {visibleItems.length === 0 && <p className="st-idle">محصولی با این فیلترها پیدا نشد.</p>}
+
+      {categories.map((category) => {
+        const categoryItems = visibleItems.filter((item) => item.category === category.id);
+        if (categoryItems.length === 0) return null;
+        return (
+          <section key={category.id} className="st-products-group" aria-label={category.label}>
+            <h2>{category.label}<small>{fa(categoryItems.length)} محصول</small></h2>
+            <ul>
+              {categoryItems.map((item) => {
+                const soldOut = soldOutIds.has(item.id);
+                return (
+                  <li key={item.id} className={`st-product${soldOut ? " is-soldout" : ""}`}>
+                    <MiniGlyph glyph={item.glyph} size={48} />
+                    <div className="st-product-name">
+                      <strong>{item.name}</strong>
+                      {soldOut && <small>تمام شده</small>}
+                    </div>
+                    <span className="st-product-price">{toman(item.price)}</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={!soldOut}
+                      aria-label={`موجودی ${item.name}`}
+                      className="st-stock"
+                      disabled={pendingIds.has(item.id)}
+                      onClick={() => toggle(item)}
+                    >
+                      {soldOut ? "تمام شد" : "موجود"}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
     </section>
   );
 }
